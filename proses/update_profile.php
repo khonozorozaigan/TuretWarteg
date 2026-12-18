@@ -1,0 +1,82 @@
+<?php
+// proses/update_profile.php
+if (!defined('CONFIG_LOADED')) {
+    require_once dirname(__DIR__) . "/config.php";
+}
+require_once dirname(__DIR__) . "/proses/connect.php";
+check_login();
+
+$id_user = intval($_POST['id_user'] ?? 0);
+$action  = $_POST['action'] ?? '';
+
+// Verifikasi user hanya bisa edit dirinya sendiri
+$me_q = mysqli_query($conn, "SELECT id FROM tb_user WHERE username = '" . $_SESSION['username_turetcoffe'] . "'");
+$me   = mysqli_fetch_array($me_q);
+if (!$me || $me['id'] != $id_user) {
+    $_SESSION['message']      = "Akses ditolak!";
+    $_SESSION['message_type'] = "danger";
+    safe_redirect('/TuretCoffe/home');
+}
+
+// === UPDATE PROFILE ===
+if ($action === 'profile') {
+    $nama_lengkap = htmlentities(trim($_POST['nama_lengkap'] ?? ''));
+    $bio          = htmlentities(trim($_POST['bio'] ?? ''));
+    $alamat       = htmlentities(trim($_POST['alamat'] ?? ''));
+
+    $q = "UPDATE tb_user SET 
+            nama_lengkap = '$nama_lengkap',
+            bio          = '$bio',
+            alamat       = '$alamat'
+          WHERE id = $id_user";
+
+    if (mysqli_query($conn, $q)) {
+        $_SESSION['message']      = "✅ Profil berhasil disimpan!";
+        $_SESSION['message_type'] = "success";
+    } else {
+        $_SESSION['message']      = "❌ Gagal menyimpan: " . mysqli_error($conn);
+        $_SESSION['message_type'] = "danger";
+    }
+    safe_redirect('/TuretCoffe/home');
+}
+
+// === UPDATE EMAIL ===
+if ($action === 'email') {
+    $email = htmlentities(trim($_POST['email'] ?? ''));
+    if (!filter_var($email, FILTER_VALIDATE_EMAIL)) {
+        $_SESSION['message']      = "Format email tidak valid!";
+        $_SESSION['message_type'] = "danger";
+        safe_redirect('/TuretCoffe/home');
+    }
+    // Cek email duplikat
+    $ck = mysqli_query($conn, "SELECT id FROM tb_user WHERE email = '$email' AND id != $id_user");
+    if (mysqli_num_rows($ck) > 0) {
+        $_SESSION['message']      = "Email sudah digunakan akun lain!";
+        $_SESSION['message_type'] = "warning";
+        safe_redirect('/TuretCoffe/home');
+    }
+    if (mysqli_query($conn, "UPDATE tb_user SET email = '$email' WHERE id = $id_user")) {
+        $_SESSION['username_email'] = $email;
+        $_SESSION['message']        = "✅ Email berhasil diperbarui!";
+        $_SESSION['message_type']   = "success";
+    } else {
+        $_SESSION['message']      = "❌ Gagal update email: " . mysqli_error($conn);
+        $_SESSION['message_type'] = "danger";
+    }
+    safe_redirect('/TuretCoffe/home');
+}
+
+// === UPDATE TEMA ===
+if ($action === 'tema') {
+    $tema = $_POST['tema'] === 'dark' ? 'dark' : 'light';
+    if (mysqli_query($conn, "UPDATE tb_user SET tema = '$tema' WHERE id = $id_user")) {
+        $_SESSION['tema_turetcoffe'] = $tema;
+        echo json_encode(['ok' => true, 'tema' => $tema]);
+    } else {
+        echo json_encode(['ok' => false]);
+    }
+    exit();
+}
+
+safe_redirect('/TuretCoffe/home');
+?>

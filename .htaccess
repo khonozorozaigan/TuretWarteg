@@ -1,0 +1,13 @@
+<IfModule mod_rewrite.c>
+    RewriteEngine On
+    RewriteBase /TuretCoffe/
+
+    RewriteCond %{REQUEST_FILENAME} -f [OR]
+    RewriteCond %{REQUEST_FILENAME} -d
+    RewriteRule ^ - [L]
+
+    RewriteRule ^$ index.php?x=home [L]
+    RewriteRule ^([a-zA-Z0-9_-]+)$ index.php?x=$1 [L,QSA]
+    RewriteRule ^([a-zA-Z0-9_-]+)/([a-zA-Z0-9_-]+)$ index.php?x=$1&$2 [L,QSA]
+    RewriteRule ^checkout_produk$ index.php?x=checkout_produk [L]
+</IfModule>
